@@ -1,19 +1,22 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { PageHead } from '@/components/page-head';
 import { Icon } from '@/components/icon';
 import { StudentMono, Stepper } from '@/lib/portal-helpers';
 import { stageLabel } from '@/lib/stages';
+import { ConfirmModal } from '@/components/confirm-modal';
 import { api } from '@/lib/api-client';
 
 export default function StudentDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
   const qc = useQueryClient();
   const [note, setNote] = useState('');
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const { data, isLoading } = useQuery({
     queryKey: ['student', id],
     queryFn: () => api.student(id),
@@ -82,6 +85,9 @@ export default function StudentDetailPage() {
               Create proposal
             </button>
           ) : null}
+          <button type="button" className="btn o s" onClick={() => setConfirmRemove(true)}>
+            Remove student
+          </button>
           {data.stage < 14 ? (
             <button
               type="button"
@@ -143,6 +149,23 @@ export default function StudentDetailPage() {
           </button>
         </div>
       </section>
+      <ConfirmModal
+        open={confirmRemove}
+        title={`Remove ${data.name}?`}
+        confirmLabel="Remove"
+        cancelLabel="Keep student"
+        danger
+        onCancel={() => setConfirmRemove(false)}
+        onConfirm={async () => {
+          await api.deleteStudent(id);
+          await qc.invalidateQueries({ queryKey: ['students'] });
+          router.push('/app/students');
+        }}
+      >
+        <p>
+          This removes the student, their notes, and their proposals. This cannot be undone.
+        </p>
+      </ConfirmModal>
     </>
   );
 }

@@ -1,8 +1,9 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
+import { ConfirmModal } from '@/components/confirm-modal';
 import { Icon } from '@/components/icon';
 import { api, StudentRow } from '@/lib/api-client';
 import { stageLabel } from '@/lib/stages';
@@ -13,6 +14,8 @@ const STAGE_FILTER = ['All', 'Needs consultation', ...Array.from({ length: 15 },
 
 export default function StudentsApiPage() {
   const { user } = useAuth();
+  const qc = useQueryClient();
+  const [removeId, setRemoveId] = useState<StudentRow | null>(null);
   const [q, setQ] = useState('');
   const [stageFilter, setStageFilter] = useState('All');
   const [serviceFilter, setServiceFilter] = useState('All');
@@ -110,6 +113,7 @@ export default function StudentsApiPage() {
               <th>Stage</th>
               {user?.role === 'Admin' ? <th>Counsellor</th> : null}
               <th>Next</th>
+              <th />
             </tr>
           </thead>
           <tbody>
@@ -148,11 +152,16 @@ export default function StudentsApiPage() {
                     </Link>
                   )}
                 </td>
+                <td>
+                  <button type="button" className="btn o s" onClick={() => setRemoveId(s)}>
+                    Remove
+                  </button>
+                </td>
               </tr>
             ))}
             {!slice.length && !isLoading ? (
               <tr>
-                <td colSpan={user?.role === 'Admin' ? 5 : 4} className="mut">
+                <td colSpan={user?.role === 'Admin' ? 6 : 5} className="mut">
                   No students match.
                 </td>
               </tr>
@@ -183,6 +192,22 @@ export default function StudentsApiPage() {
           </div>
         ) : null}
       </div>
+      <ConfirmModal
+        open={!!removeId}
+        title={removeId ? `Remove ${removeId.name}?` : ''}
+        confirmLabel="Remove"
+        cancelLabel="Keep student"
+        danger
+        onCancel={() => setRemoveId(null)}
+        onConfirm={async () => {
+          if (!removeId) return;
+          await api.deleteStudent(removeId.id);
+          setRemoveId(null);
+          await qc.invalidateQueries({ queryKey: ['students'] });
+        }}
+      >
+        <p>This removes the student, their notes, and their proposals. This cannot be undone.</p>
+      </ConfirmModal>
     </>
   );
 }

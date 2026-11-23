@@ -120,7 +120,9 @@ export type ProposalRow = {
   title: string;
   status: string;
   openCount: number;
-  student: { id: string; name: string; service: string };
+  schoolIds?: string[];
+  createdAt?: string;
+  student: { id: string; name: string; service: string; stage?: number; phone?: string | null };
 };
 
 export const api = {
@@ -220,6 +222,8 @@ export const api = {
         body: JSON.stringify({ studentIds, counsellorId }),
       },
     ),
+  deleteStudent: (id: string) =>
+    request<{ ok: boolean }>(`/api/v1/students/${id}`, { method: 'DELETE' }),
   updateStage: (id: string, stage: number, reason?: string) =>
     request(`/api/v1/students/${id}/stage`, {
       method: 'PATCH',
