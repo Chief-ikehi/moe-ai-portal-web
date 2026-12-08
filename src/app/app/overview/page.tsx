@@ -41,7 +41,10 @@ export default function OverviewPage() {
     queryFn: () => api.accessPending(),
   });
 
-  const items = (schools.data?.items ?? []) as SchoolRow[];
+  const items = useMemo(
+    () => (schools.data?.items ?? []) as SchoolRow[],
+    [schools.data],
+  );
   const stu = (students.data?.items ?? []) as StudentRow[];
 
   const stats = useMemo(() => {
@@ -85,7 +88,7 @@ export default function OverviewPage() {
       proposalItems,
       pendingCount: pending.data?.items?.length ?? 0,
     };
-  }, [items, students.data, partners.data, users.data, proposals.data, pending.data]);
+  }, [items, partners.data, users.data, proposals.data, pending.data]);
 
   const progressPct = items.length
     ? Math.round((items.length / SCHOOL_GOAL) * 100)

@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import { ApplicationForm } from '@/components/application-form';
 import { PageHead } from '@/components/page-head';
 import { Icon } from '@/components/icon';
-import { RmMark } from '@/components/rm-mark';
 import { LinkBox, applyUrl } from '@/lib/portal-helpers';
 import { useAuth } from '@/components/auth-provider';
 import { api } from '@/lib/api-client';
@@ -23,15 +22,6 @@ const FORMS = [
   'Sports',
   'Premium agent',
   'Agent',
-];
-
-const SERVICES = [
-  'Summer',
-  'K–12',
-  'Pathways',
-  'Sports Pathways',
-  "Bachelor's",
-  'Postgraduate',
 ];
 
 const DEST = [
@@ -61,31 +51,6 @@ const READ_LINES = [
   'Working out the service…',
   'Building the profile…',
 ];
-
-const APP_LABELS: Record<string, string> = {
-  studentEmail: 'Student email',
-  dateOfBirth: 'Date of birth',
-  nationality: 'Nationality',
-  gender: 'Gender',
-  currentClass: 'Current class',
-  parentName: 'Parent name',
-  parentSalutation: 'Salutation',
-  parentRelationship: 'Relationship',
-  parentEmail: 'Parent email',
-  parentPhone: 'Parent phone',
-  courseInterest: 'Course interest',
-  intake: 'Intended intake',
-  additionalInterest: 'Additional interest',
-  leadStatus: 'Lead status',
-  preferredCountry: 'Preferred country',
-  notes: 'Notes',
-  address: 'Address',
-  want: 'I want to',
-  for: 'Consulting for',
-  country: 'Country of residence',
-  course: 'Preferred course',
-  comment: 'Comment',
-};
 
 type Tab = (typeof TABS)[number][0];
 

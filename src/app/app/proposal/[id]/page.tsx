@@ -110,7 +110,7 @@ export default function ProposalEditorPage() {
   }
 
   async function markSent() {
-    if (data.status !== 'Draft') return;
+    if (!data || data.status !== 'Draft') return;
     await api.updateProposal(id, { status: 'Sent' });
     if ((data.student.stage ?? 0) < 4) {
       await api.updateStage(data.student.id, 4, 'Proposal shared with the family');

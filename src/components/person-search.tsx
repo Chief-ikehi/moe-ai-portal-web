@@ -91,6 +91,7 @@ export function PersonSearch({
         ref={inputRef}
         role="combobox"
         aria-expanded={open}
+        aria-controls={`${id ?? 'person-search'}-list`}
         aria-autocomplete="list"
         placeholder={placeholder}
         value={query}
@@ -118,6 +119,7 @@ export function PersonSearch({
       {open && menuBox && typeof document !== 'undefined'
         ? createPortal(
             <ul
+              id={`${id ?? 'person-search'}-list`}
               ref={listRef}
               className="person-search-list is-portal"
               role="listbox"

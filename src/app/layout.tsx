@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { IconSprite } from '@/components/icon-sprite';
 import { Providers } from '@/components/providers';
 import '@/styles/portal.css';
@@ -7,11 +7,14 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'MOE Counsellor Portal',
   description: 'Morgan Oxford Education — counsellor portal',
-  themeColor: '#110F08',
   icons: {
     icon: '/assets/rm/rm-mark-gold@900.png',
     apple: '/assets/rm/rm-mark-gold@900.png',
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#110F08',
 };
 
 export default function RootLayout({
@@ -22,7 +25,10 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
+        {/* These files live in public/assets and are not part of the app bundle. */}
+        {/* eslint-disable-next-line @next/next/no-css-tags */}
         <link rel="stylesheet" href="/assets/rm/fonts.css" />
+        {/* eslint-disable-next-line @next/next/no-css-tags */}
         <link rel="stylesheet" href="/assets/rm/rm-group-tokens.css" />
         <link
           rel="icon"
