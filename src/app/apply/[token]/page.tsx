@@ -39,6 +39,7 @@ export default function PublicApplyPage() {
               formType: payload.formType,
               destinations: payload.destinations,
               application: payload.application,
+              documents: payload.documents,
             });
             setDone(true);
           } finally {

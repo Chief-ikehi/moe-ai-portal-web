@@ -288,6 +288,7 @@ export default function NewStudentPage() {
                 destinations: payload.destinations,
                 formType: payload.formType,
                 application: payload.application,
+                documents: payload.documents,
               });
               router.push(`/app/consult/${created.id}`);
             } catch (e) {

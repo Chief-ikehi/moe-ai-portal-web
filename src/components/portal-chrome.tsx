@@ -8,6 +8,7 @@ import { Icon } from './icon';
 import { ADMIN_NAV, COUNSELLOR_NAV, NavItem } from '@/lib/nav';
 import { useAuth } from '@/components/auth-provider';
 import { CommandPalette } from '@/components/command-palette';
+import { StudentMono } from '@/lib/portal-helpers';
 
 type Props = {
   children: ReactNode;
@@ -130,26 +131,27 @@ export function PortalChrome({
               {item.label}
             </Link>
           ))}
-          <div className="me">
-            <b style={{ color: 'var(--rm-text)' }}>{user?.displayName ?? '…'}</b>
-            <br />
-            {user?.role}
-            <br />
+          <div className="side-user">
+            <div className="side-user__profile">
+              <StudentMono name={user?.displayName ?? '?'} />
+              <div className="side-user__meta">
+                <span className="side-user__name">
+                  {user?.displayName ?? '…'}
+                </span>
+                {user?.email ? (
+                  <span className="side-user__email">{user.email}</span>
+                ) : null}
+                {user?.role ? (
+                  <span className="side-user__role">{user.role}</span>
+                ) : null}
+              </div>
+            </div>
             <button
               type="button"
+              className="side-user__signout"
               onClick={() => {
                 signOut();
                 router.push('/');
-              }}
-              style={{
-                padding: '8px 0 0',
-                display: 'inline-flex',
-                gap: 6,
-                background: 'none',
-                border: 0,
-                cursor: 'pointer',
-                color: 'inherit',
-                alignItems: 'center',
               }}
             >
               <Icon name="arrow-left" className="s" />

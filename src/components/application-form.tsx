@@ -118,6 +118,7 @@ export type ApplicationPayload = {
   formType: string;
   application: Record<string, string>;
   docNames: string[];
+  documents: { filename: string; mimeType: string; contentBase64: string }[];
 };
 
 export function ApplicationForm({
@@ -181,6 +182,13 @@ export function ApplicationForm({
     put('gender', app.gender);
     put('currentClass', app.currentClass);
     put('docs', docs.map((d) => d.name).join(', '));
+    const documents = await Promise.all(
+      docs.map(async (file) => ({
+        filename: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        contentBase64: await readFile(file),
+      })),
+    );
 
     const country = DEST.includes(app.cos) && app.cos !== 'Not sure yet' ? [app.cos] : [];
     setErr('');
@@ -194,6 +202,7 @@ export function ApplicationForm({
         formType: app.src === 'School fair' ? 'School fair' : 'General',
         application,
         docNames: docs.map((d) => d.name),
+        documents,
       });
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Could not save the application');
@@ -329,6 +338,15 @@ export function ApplicationForm({
       </div>
     </div>
   );
+}
+
+function readFile(file: File) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+    reader.readAsDataURL(file);
+  });
 }
 
 function FormField({ label, required, error, children }: { label: string; required?: boolean; error?: string; children: ReactNode }) {

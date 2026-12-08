@@ -3,11 +3,20 @@
 import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PageHead } from '@/components/page-head';
 import { Icon } from '@/components/icon';
 import { RmMarkBand, StudentMono } from '@/lib/portal-helpers';
 import { api, type MatchRow, type StudentDetail } from '@/lib/api-client';
+import { convertUsd, FEE_CURRENCIES, formatMoney, type FeeCurrency } from '@/lib/fee-display';
+
+function budgetLabel(student: StudentDetail) {
+  const code = FEE_CURRENCIES.includes(student.budgetCurrency as FeeCurrency)
+    ? (student.budgetCurrency as FeeCurrency)
+    : 'USD';
+  return `${formatMoney(convertUsd(student.budgetUsd, code), code)} ${code}`;
+}
 
 const STEPS = [
   'Reading the school records',
@@ -64,7 +73,12 @@ function SearchStudentInner() {
   const [openWhy, setOpenWhy] = useState<string | null>(null);
   const [showRemoved, setShowRemoved] = useState(false);
   const [making, setMaking] = useState(false);
+  const [barReady, setBarReady] = useState(false);
   const started = useRef(false);
+
+  useEffect(() => {
+    setBarReady(true);
+  }, []);
 
   useEffect(() => {
     if (!student?.consultationDone) return;
@@ -124,7 +138,7 @@ function SearchStudentInner() {
     try {
       await api.updateStudent(id, { selectedSchoolIds: picked });
       const proposal = await api.createProposal({ studentId: id, schoolIds: picked });
-      router.push(`/app/proposal/${proposal.id}`);
+      router.push(`/app/proposal/${proposal.id}?edit=1`);
     } catch {
       setMaking(false);
     }
@@ -195,7 +209,7 @@ function SearchStudentInner() {
                 <p className="sm mut" style={{ marginTop: 8 }}>
                   {dest}
                   {student.faculty ? ` · ${student.faculty}` : ''} · budget{' '}
-                  {student.budgetUsd.toLocaleString('en-GB')} USD
+                  {budgetLabel(student)}
                 </p>
               </div>
               <div className="row">
@@ -282,16 +296,26 @@ function SearchStudentInner() {
             )}
           </div>
 
-          {picked.length ? (
-            <div className="bd-bar">
-              <span>
-                {picked.length} shortlisted · {directPicked} direct + {picked.length - directPicked}{' '}
-                indirect
-              </span>
-              <div className="row">
-                <Link className="btn o s" href="/app/compare">
-                  Compare
-                </Link>
+          {barReady && picked.length
+            ? createPortal(
+                <div className="bd-bar">
+                  <span>
+                    {picked.length} shortlisted · {directPicked} direct +{' '}
+                    {picked.length - directPicked} indirect
+                  </span>
+                  <div className="row">
+                    <Link
+                      className="btn o s"
+                      href={`/app/compare?ids=${encodeURIComponent(
+                        (result?.res ?? [])
+                          .filter((row) => picked.includes(row.id))
+                          .slice(0, 4)
+                          .map((row) => row.id)
+                          .join(','),
+                      )}`}
+                    >
+                      Compare
+                    </Link>
                 <button
                   type="button"
                   className="btn g s"
@@ -300,9 +324,11 @@ function SearchStudentInner() {
                 >
                   <Icon name="file" /> {making ? 'Creating…' : 'Create proposal'}
                 </button>
-              </div>
-            </div>
-          ) : null}
+                  </div>
+                </div>,
+                document.body,
+              )
+            : null}
         </>
       ) : null}
     </>

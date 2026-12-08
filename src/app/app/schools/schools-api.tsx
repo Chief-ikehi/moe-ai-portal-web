@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { PageHead } from '@/components/page-head';
 import { Icon } from '@/components/icon';
 import { useAuth } from '@/components/auth-provider';
@@ -10,7 +10,6 @@ import {
   PartnershipTag,
   StatusChip,
   SchoolMono,
-  formatSchoolFee,
   schoolNeedsConfirmation,
   type SchoolCheckInput,
 } from '@/components/admin-ui';
@@ -21,6 +20,14 @@ import {
   type SchoolRow,
   type SchoolWrite,
 } from '@/lib/api-client';
+import { CurrencySwitch } from '@/components/currency-switch';
+import { formatSchoolFeeIn, type FeeCurrency } from '@/lib/fee-display';
+import {
+  clipText,
+  hiddenFact,
+  researchProfile,
+  websiteHref,
+} from '@/lib/school-profile';
 
 const FILTERS = [
   'All',
@@ -164,6 +171,23 @@ function toWrite(f: FormState): SchoolWrite {
   };
 }
 
+function FactBlock({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <section style={{ marginTop: 16 }}>
+      <p className="sm mut" style={{ marginBottom: 6 }}>
+        {label}
+      </p>
+      {children}
+    </section>
+  );
+}
+
 function toggle(list: string[], value: string) {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
@@ -213,6 +237,7 @@ export default function SchoolsApiPage() {
 
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All');
+  const [currency, setCurrency] = useState<FeeCurrency>('USD');
   const [drawer, setDrawer] = useState<Drawer>(null);
   const [form, setForm] = useState<FormState>(blankForm);
   const [formErr, setFormErr] = useState('');
@@ -405,6 +430,7 @@ export default function SchoolsApiPage() {
             </button>
           ))}
         </div>
+        <CurrencySwitch value={currency} onChange={setCurrency} />
       </div>
       {importErr && !importOpen ? <p className="er">{importErr}</p> : null}
       {isLoading ? <p className="mut">Loading…</p> : null}
@@ -417,8 +443,7 @@ export default function SchoolsApiPage() {
               <th>Partnership</th>
               <th>Status</th>
               <th>Data check</th>
-              <th>Yearly fee</th>
-              <th>Contract</th>
+              <th>Fee</th>
             </tr>
           </thead>
           <tbody>
@@ -451,19 +476,12 @@ export default function SchoolsApiPage() {
                 <td data-l="Data check">
                   <DataCheckTag school={s} />
                 </td>
-                <td data-l="Yearly fee">{formatSchoolFee(s)}</td>
-                <td data-l="Contract" className="sm">
-                  {s.partnership === 'Direct' ? (
-                    `${s.studentsPlaced ?? 0} of 2 placed`
-                  ) : (
-                    <span className="mut">–</span>
-                  )}
-                </td>
+                <td data-l="Fee">{formatSchoolFeeIn(s, currency)}</td>
               </tr>
             ))}
             {!items.length && !isLoading ? (
               <tr>
-                <td colSpan={6} className="mut">
+                <td colSpan={5} className="mut">
                   No schools match.
                 </td>
               </tr>
@@ -717,6 +735,7 @@ export default function SchoolsApiPage() {
                     {school ? (
                       <>
                         <PartnershipTag partnership={school.partnership} />
+                        {school.kind ? <span className="tag">{school.kind}</span> : null}
                         {school.status && school.status !== 'Active' ? (
                           <StatusChip status={school.status} />
                         ) : null}
@@ -745,29 +764,49 @@ export default function SchoolsApiPage() {
                         <p className="sm mut">
                           {(school.countries ?? []).join(' / ') || 'Country not set'}
                           {school.location ? ` · ${school.location}` : ''}
+                          {school.level ? ` · ${school.level}` : ''}
                           {school.schoolGroup ? ` · ${school.schoolGroup}` : ''}
                         </p>
                       </div>
                     </div>
-                    {school.overview ? <p>{school.overview}</p> : null}
+                    {school.overview && !hiddenFact(school.overview) ? (
+                      <p>{clipText(school.overview, 420)}</p>
+                    ) : null}
                     <div
                       className="grid"
                       style={{ gridTemplateColumns: '1fr 1fr', margin: '18px 0' }}
                     >
                       <div className="card">
-                        <span className="sm mut">Yearly fee</span>
+                        <span className="sm mut">International fee</span>
                         <div style={{ font: '500 20px var(--rm-font-display)' }}>
-                          {formatSchoolFee(school)}
+                          {formatSchoolFeeIn(school, currency)}
                         </div>
                       </div>
                       <div className="card">
-                        <span className="sm mut">Data check</span>
-                        <div style={{ font: '500 20px var(--rm-font-display)' }}>
-                          <DataCheckTag school={school} />
+                        <span className="sm mut">
+                          {!hiddenFact(school.localFeeHeadline) ? 'Home fee' : 'Data check'}
+                        </span>
+                        <div style={{ font: '500 18px var(--rm-font-display)' }}>
+                          {!hiddenFact(school.localFeeHeadline) ? (
+                            school.localFeeHeadline
+                          ) : (
+                            <DataCheckTag school={school} />
+                          )}
                         </div>
                       </div>
                     </div>
-                    <div className="row" style={{ marginBottom: 14 }}>
+                    {!hiddenFact(school.localFeeHeadline) ? (
+                      <div style={{ marginTop: -8, marginBottom: 8 }}>
+                        <DataCheckTag school={school} />
+                        {school.dataConfidence &&
+                        !/^from universities_ai_portal\.csv$/i.test(school.dataConfidence) ? (
+                          <p className="sm mut" style={{ marginTop: 6 }}>
+                            {clipText(school.dataConfidence, 140)}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
+                    <div className="row" style={{ marginBottom: 4 }}>
                       {(school.services ?? []).map((s) => (
                         <span key={s} className="tag">
                           {s}
@@ -780,14 +819,111 @@ export default function SchoolsApiPage() {
                       ))}
                     </div>
                     {school.courses?.length ? (
-                      <>
-                        <h3>Courses</h3>
-                        <ul className="sm" style={{ margin: '8px 0 18px 18px' }}>
-                          {school.courses.map((c) => (
-                            <li key={c}>{c}</li>
+                      <FactBlock label="Programmes">
+                        <ul className="sm" style={{ margin: '0 0 0 18px' }}>
+                          {school.courses.slice(0, 8).map((c) => (
+                            <li key={c}>{clipText(c, 160)}</li>
                           ))}
                         </ul>
-                      </>
+                        {school.courses.length > 8 ? (
+                          <p className="sm mut" style={{ marginTop: 6 }}>
+                            {school.courses.length - 8} more programmes
+                          </p>
+                        ) : null}
+                      </FactBlock>
+                    ) : null}
+                    {!hiddenFact(school.intake) || !hiddenFact(school.entryRequirements) ? (
+                      <FactBlock label="Entry">
+                        {!hiddenFact(school.entryRequirements) ? (
+                          <p className="sm">{clipText(school.entryRequirements ?? '', 280)}</p>
+                        ) : null}
+                        {!hiddenFact(school.intake) ? (
+                          <p className="sm">Intake: {clipText(school.intake ?? '', 180)}</p>
+                        ) : null}
+                      </FactBlock>
+                    ) : null}
+                    {!hiddenFact(school.scholarships) ? (
+                      <FactBlock label="Scholarships">
+                        <p className="sm">{clipText(school.scholarships ?? '', 280)}</p>
+                      </FactBlock>
+                    ) : null}
+                    {(() => {
+                      const profile = researchProfile(school.raw);
+                      const campus = profile?.campus?.trim() ?? '';
+                      const city = (school.location ?? '').trim().toLowerCase();
+                      const showCampus =
+                        campus &&
+                        !hiddenFact(campus) &&
+                        campus.toLowerCase() !== city;
+                      const costs = !hiddenFact(profile?.otherCosts)
+                        ? profile?.otherCosts
+                        : !hiddenFact(school.livingCostNote)
+                          ? school.livingCostNote
+                          : '';
+                      const fees = (profile?.fees ?? [])
+                        .filter(
+                          (fee) =>
+                            fee.item &&
+                            (!hiddenFact(fee.international) || !hiddenFact(fee.local)),
+                        )
+                        .slice(0, 4);
+                      return (
+                        <>
+                          {showCampus ? (
+                            <FactBlock label="Campus">
+                              <p className="sm">{clipText(campus, 220)}</p>
+                            </FactBlock>
+                          ) : null}
+                          {costs ? (
+                            <FactBlock label="Other costs">
+                              <p className="sm">{clipText(costs, 220)}</p>
+                            </FactBlock>
+                          ) : null}
+                          {fees.length ? (
+                            <FactBlock label="Fee lines">
+                              {fees.map((fee) => (
+                                <div
+                                  key={fee.item}
+                                  className="row sp sm"
+                                  style={{
+                                    gap: 12,
+                                    alignItems: 'flex-start',
+                                    padding: '6px 0',
+                                    borderBottom: '1px solid var(--rm-border-hairline)',
+                                  }}
+                                >
+                                  <span>{clipText(fee.item ?? '', 80)}</span>
+                                  <span style={{ textAlign: 'right' }}>
+                                    {clipText(
+                                      !hiddenFact(fee.international)
+                                        ? (fee.international ?? '')
+                                        : (fee.local ?? ''),
+                                      48,
+                                    )}
+                                  </span>
+                                </div>
+                              ))}
+                            </FactBlock>
+                          ) : null}
+                          {!hiddenFact(profile?.gaps) ? (
+                            <FactBlock label="Check before quoting">
+                              <p className="sm mut">{clipText(profile?.gaps ?? '', 240)}</p>
+                            </FactBlock>
+                          ) : null}
+                        </>
+                      );
+                    })()}
+                    {websiteHref(school.verifyLink) ? (
+                      <p style={{ marginTop: 16 }}>
+                        <a
+                          className="btn o s"
+                          href={websiteHref(school.verifyLink) ?? undefined}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          School website
+                        </a>
+                      </p>
                     ) : null}
                     {canWrite ? (
                       <button type="button" className="btn o s" onClick={openEdit}>

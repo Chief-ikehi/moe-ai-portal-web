@@ -7,6 +7,12 @@ import { useEffect, useState } from 'react';
 import { PageHead } from '@/components/page-head';
 import { Icon } from '@/components/icon';
 import { api } from '@/lib/api-client';
+import {
+  amountToUsd,
+  convertUsd,
+  FEE_CURRENCIES,
+  type FeeCurrency,
+} from '@/lib/fee-display';
 
 const SERVICES = [
   'Summer',
@@ -29,14 +35,24 @@ export default function ConsultPage() {
   const [faculty, setFaculty] = useState('');
   const [destinations, setDestinations] = useState('');
   const [budget, setBudget] = useState(16000);
+  const [currency, setCurrency] = useState<FeeCurrency>('USD');
   const [note, setNote] = useState('');
 
   useEffect(() => {
     if (!data) return;
     setService(data.service);
-    setFaculty(data.faculty ?? '');
+    setFaculty(
+      data.faculty ||
+        data.application?.course ||
+        data.application?.courseInterest ||
+        '',
+    );
     setDestinations(data.destinations.join(', '));
-    setBudget(data.budgetUsd);
+    const saved = FEE_CURRENCIES.includes(data.budgetCurrency as FeeCurrency)
+      ? (data.budgetCurrency as FeeCurrency)
+      : 'USD';
+    setCurrency(saved);
+    setBudget(Math.round(convertUsd(data.budgetUsd, saved)));
   }, [data]);
 
   const finish = useMutation({
@@ -48,7 +64,8 @@ export default function ConsultPage() {
           .split(',')
           .map((d) => d.trim())
           .filter(Boolean),
-        budgetUsd: budget ?? undefined,
+        budgetUsd: amountToUsd(budget || 0, currency),
+        budgetCurrency: currency,
         consultationDone: true,
       });
       if (note.trim()) {
@@ -104,14 +121,34 @@ export default function ConsultPage() {
               />
             </div>
             <div>
-              <label>Budget (USD)</label>
-              <input
-                type="number"
-                min={5000}
-                step={500}
-                value={budget ?? data.budgetUsd}
-                onChange={(e) => setBudget(Number(e.target.value))}
-              />
+              <label>Budget</label>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <select
+                  aria-label="Budget currency"
+                  value={currency}
+                  style={{ width: 96, flex: 'none' }}
+                  onChange={(e) => {
+                    const next = e.target.value as FeeCurrency;
+                    const usd = amountToUsd(budget || 0, currency);
+                    setCurrency(next);
+                    setBudget(Math.round(convertUsd(usd, next)));
+                  }}
+                >
+                  {FEE_CURRENCIES.map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min={0}
+                  step={currency === 'NGN' ? 10000 : 500}
+                  value={budget}
+                  onChange={(e) => setBudget(Number(e.target.value))}
+                  style={{ flex: 1, width: 0 }}
+                />
+              </div>
             </div>
           </div>
           <div>

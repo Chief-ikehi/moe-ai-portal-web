@@ -101,7 +101,9 @@ export type StudentRow = {
 export type StudentDetail = StudentRow & {
   destinations: string[];
   budgetUsd: number;
+  budgetCurrency?: string | null;
   faculty: string | null;
+  application?: Record<string, string> | null;
   selectedSchoolIds: string[];
   searchRemoved: { n: string; r: string }[] | null;
   searchedAt: string | null;
@@ -182,6 +184,7 @@ export const api = {
     budgetUsd?: number;
     formType?: string;
     application?: Record<string, string>;
+    documents?: { filename: string; mimeType: string; contentBase64: string }[];
   }) =>
     request<StudentRow>('/api/v1/students', {
       method: 'POST',
@@ -196,6 +199,7 @@ export const api = {
       faculty: string;
       destinations: string[];
       budgetUsd: number;
+      budgetCurrency: string;
       consultationDone: boolean;
       yearGroup: string;
       sport: string;
@@ -367,6 +371,32 @@ export const api = {
       body: JSON.stringify(body),
     }),
   branding: () => request<BrandingProfile>('/api/v1/branding/me'),
+  uploadLogo: (body: {
+    contentBase64: string;
+    mimeType: string;
+    originalBase64?: string;
+    originalMimeType?: string;
+  }) =>
+    request<BrandingProfile>('/api/v1/branding/me/logo', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  uploadCover: (body: { contentBase64: string; mimeType: string }) =>
+    request<{ coverKey: string; coverUrl: string }>('/api/v1/files/cover', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  logoOriginalBlob: async () => {
+    const headers = new Headers();
+    const token = accessToken ?? loadStoredToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const res = await fetch(`${API_BASE}/api/v1/branding/me/logo-original`, {
+      headers,
+      credentials: 'include',
+    });
+    if (!res.ok) throw new ApiError('Could not open the logo', res.status);
+    return res.blob();
+  },
   updateBranding: (body: Partial<BrandingProfile>) =>
     request('/api/v1/branding/me', {
       method: 'PATCH',
@@ -397,6 +427,7 @@ export const api = {
       formType?: string;
       destinations?: string[];
       application?: Record<string, string>;
+      documents?: { filename: string; mimeType: string; contentBase64: string }[];
     },
   ) =>
     request(`/api/v1/public/apply/${encodeURIComponent(token)}`, {
@@ -469,16 +500,21 @@ export type SchoolRow = {
   name: string;
   partnership: string;
   status?: string;
+  kind?: string | null;
   countries: string[];
   schoolGroup?: string | null;
   location?: string | null;
   overview?: string | null;
+  localFeeHeadline?: string | null;
+  livingCostNote?: string | null;
+  raw?: unknown;
   services?: string[];
   faculties?: string[];
   curricula12?: string[];
   courses?: string[];
   level?: string | null;
   feeCurrency?: string | null;
+  tuitionPeriod?: string | null;
   feeLo?: number | null;
   feeHi?: number | null;
   feeUsdLo: number | null;
@@ -551,6 +587,8 @@ export type BrandingProfile = {
   agency?: string | null;
   signOff?: string | null;
   defaultCover?: string;
+  logoUrl?: string | null;
+  coverUrl?: string | null;
 };
 
 export type PublicProposalPayload = {
@@ -559,10 +597,12 @@ export type PublicProposalPayload = {
     title: string;
     message: string;
     coverKey: string;
+    coverUrl?: string | null;
     schoolIds: string[];
     status: string;
     openCount: number;
-    student: { name: string };
+    schoolBlurbs?: Record<string, string> | null;
+    student: { name: string; budgetCurrency?: string | null };
     author: {
       displayName: string;
       agency: string | null;

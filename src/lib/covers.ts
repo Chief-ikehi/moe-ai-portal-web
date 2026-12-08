@@ -6,7 +6,9 @@ export const COVER_LIBRARY = [
 
 export type CoverId = (typeof COVER_LIBRARY)[number][0];
 
-export function coverImageUrl(cover?: string | null) {
+export function coverImageUrl(cover?: string | null, uploadedUrl?: string | null) {
+  if (cover?.startsWith('r2:') && uploadedUrl) return uploadedUrl;
+  if (cover?.startsWith('http')) return cover;
   const id =
     cover && COVER_LIBRARY.some(([k]) => k === cover)
       ? cover
