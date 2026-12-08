@@ -1,12 +1,37 @@
 import type { Metadata, Viewport } from 'next';
 import { IconSprite } from '@/components/icon-sprite';
 import { Providers } from '@/components/providers';
+import { SHARE_DESCRIPTION, SHARE_IMAGE, SHARE_TITLE, siteOrigin } from '@/lib/site';
 import '@/styles/portal.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'MOE Counsellor Portal',
-  description: 'Morgan Oxford Education — counsellor portal',
+  metadataBase: new URL(siteOrigin()),
+  title: {
+    default: SHARE_TITLE,
+    template: `%s · ${SHARE_TITLE}`,
+  },
+  description: SHARE_DESCRIPTION,
+  openGraph: {
+    type: 'website',
+    siteName: SHARE_TITLE,
+    title: SHARE_TITLE,
+    description: SHARE_DESCRIPTION,
+    images: [
+      {
+        url: SHARE_IMAGE,
+        width: 1600,
+        height: 900,
+        alt: 'Morgan Oxford Education',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SHARE_TITLE,
+    description: SHARE_DESCRIPTION,
+    images: [SHARE_IMAGE],
+  },
   icons: {
     icon: '/assets/rm/rm-mark-gold@900.png',
     apple: '/assets/rm/rm-mark-gold@900.png',
